@@ -25,15 +25,12 @@ def main():
                 now_utc = datetime.now(timezone.utc)
                 alarm_due = (
                     config["active"]
-                    and now_utc >= config["utcTime"]
-                    and last_alarm_date != config["localTime"].date()
+                    and now_utc >= config["alarmTime"]
                 )
 
                 if alarm_due:
-                    last_alarm_date = config["localTime"].date()
-                    print("Alarm ringing at", config["localTime"].isoformat())
+                    print("Alarm ringing at", config["alarmTime"].isoformat())
                     alarm.ring()
-
             sleep(POLL_SECONDS)
     except KeyboardInterrupt:
         print("Stopping alarm app")

@@ -21,29 +21,25 @@ def get_alarm_config():
     if not isinstance(data, dict):
         return None
 
-    utc_text = data.get("alarmTimeUtc") or data.get("AlarmTimeUtc")
-    offset_minutes = data.get("timezoneOffsetMinutes")
-    if offset_minutes is None:
-        offset_minutes = data.get("TimezoneOffsetMinutes")
-    active = data.get("active", data.get("Active", False))
-
-    if utc_text is None or offset_minutes is None:
+    arrival_time = data.get("arrivalTime") or data.get("ArrivalTime")
+    journey_minutes = data.get("journeyMinutes", data.get("JourneyMinutes"))
+    prep_minutes = data.get("prepMinutes", data.get("PrepMinutes"))
+    if arrival_time is None or journey_minutes is None or prep_minutes is None:
         return None
+    
+    arrival_time = datetime.fromisoformat(arrival_time)
+    
+    print(f"Arrival time: {arrival_time.isoformat()}")
 
-    if utc_text.endswith("Z"):
-        utc_text = utc_text[:-1] + "+00:00"
-    utc_time = datetime.fromisoformat(utc_text)
-    if utc_time.tzinfo is None:
-        utc_time = utc_time.replace(tzinfo=timezone.utc)
-    utc_time = utc_time.astimezone(timezone.utc)
+    utc_time = (
+        arrival_time.astimezone(timezone.utc)
+        - timedelta(minutes=int(journey_minutes) + int(prep_minutes))
+    )
 
-    local_timezone = timezone(timedelta(minutes=int(offset_minutes)))
-    local_time = utc_time.astimezone(local_timezone)
+    print(f"Alarm time (UTC): {utc_time.isoformat()}")
 
     return {
-        "utcTime": utc_time,
-        "localTime": local_time,
-        "timezoneOffsetMinutes": int(offset_minutes),
-        "active": bool(active),
+        "alarmTime": utc_time,
+        "active": True,
     }
 
