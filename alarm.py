@@ -1,14 +1,28 @@
-from gpiozero import TonalBuzzer, Button
-from gpiozero.tones import Tone
+import RPi.GPIO as GPIO
 from time import sleep
+from melody import play_melody
+
+BUTTON_PIN = 2
+BUZZER_PIN = 17
+GPIO.setmode(GPIO.BCM)
+GPIO.setup(BUZZER_PIN, GPIO.OUT)
+
 
 def setup():
-    global button, buzzer, is_ringing
-    button = Button(2)
-    buzzer = TonalBuzzer(17)
+    global buzzer, is_ringing
+    GPIO.setmode(GPIO.BCM)
+    GPIO.setup(BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+    GPIO.setup(BUZZER_PIN, GPIO.OUT)
+    buzzer = GPIO.PWM(BUZZER_PIN, 440)
+    buzzer.start(0)
     is_ringing = False
-    button.when_pressed = stop_buzzer
-    return button, buzzer
+    GPIO.add_event_detect(
+        BUTTON_PIN,
+        GPIO.FALLING,
+        callback=stop_buzzer,
+        bouncetime=200,
+    )
+    return BUTTON_PIN, buzzer
 
 
 def ring():
@@ -16,22 +30,22 @@ def ring():
     is_ringing = True
     try:
         while is_ringing:
-            buzzer.play(Tone(440.0))
-            sleep(1)
-            buzzer.stop()
+            play_melody(buzzer)
             sleep(1)
     finally:
-        buzzer.stop()
+        buzzer.ChangeDutyCycle(0)
+    return is_ringing
 
 
-def stop_buzzer():
+def stop_buzzer(channel):
     global is_ringing
     is_ringing = False
-    buzzer.stop()
+    buzzer.ChangeDutyCycle(0)
     print("Button pressed! Buzzer stopped.")
 
 
 def cleanup():
     buzzer.stop()
-    buzzer.close()
-    button.close()
+    GPIO.cleanup([BUTTON_PIN, BUZZER_PIN])
+
+    

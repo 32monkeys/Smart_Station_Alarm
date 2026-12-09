@@ -30,7 +30,7 @@ def main():
 
                 if alarm_due:
                     print("Alarm ringing at", config["alarmTime"].isoformat())
-                    alarm.ring()
+                    config["active"] = alarm.ring()
             sleep(POLL_SECONDS)
     except KeyboardInterrupt:
         print("Stopping alarm app")
