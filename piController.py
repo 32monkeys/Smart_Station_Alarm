@@ -16,14 +16,16 @@ def get_alarm_config():
     if isinstance(data, list):
         if not data:
             return None
-        data = data[0]
+        data = next((x for x in data if x.get("alarmActive", x.get("AlarmActive")) is True), None)
 
     if not isinstance(data, dict):
         return None
-
+    print(f"Data received: {data}")
+    
     arrival_time = data.get("arrivalTime") or data.get("ArrivalTime")
     journey_minutes = data.get("journeyMinutes", data.get("JourneyMinutes"))
     prep_minutes = data.get("prepMinutes", data.get("PrepMinutes"))
+    alarm_active = data.get("alarmActive", data.get("AlarmActive"))
     if arrival_time is None or journey_minutes is None or prep_minutes is None:
         return None
     
@@ -40,6 +42,6 @@ def get_alarm_config():
 
     return {
         "alarmTime": utc_time,
-        "active": True,
+        "active": alarm_active,
     }
 
