@@ -1,51 +1,80 @@
-import RPi.GPIO as GPIO
 from time import sleep
 from melody import play_melody
 
 BUTTON_PIN = 2
 BUZZER_PIN = 17
-GPIO.setmode(GPIO.BCM)
-GPIO.setup(BUZZER_PIN, GPIO.OUT)
+
+
+class AlarmController:
+    def __init__(self, gpio=None, button_pin=BUTTON_PIN, buzzer_pin=BUZZER_PIN,
+                 melody_player=play_melody, sleeper=sleep):
+        self.gpio = gpio
+        self.button_pin = button_pin
+        self.buzzer_pin = buzzer_pin
+        self.melody_player = melody_player
+        self.sleeper = sleeper
+        self.buzzer = None
+        self.is_ringing = False
+
+    def setup(self):
+        if self.gpio is None:
+            import RPi.GPIO as GPIO
+            self.gpio = GPIO
+
+        self.gpio.setmode(self.gpio.BCM)
+        self.gpio.setup(
+            self.button_pin,
+            self.gpio.IN,
+            pull_up_down=self.gpio.PUD_UP,
+        )
+        self.gpio.setup(self.buzzer_pin, self.gpio.OUT)
+        self.buzzer = self.gpio.PWM(self.buzzer_pin, 440)
+        self.buzzer.start(0)
+        self.gpio.add_event_detect(
+            self.button_pin,
+            self.gpio.FALLING,
+            callback=self.stop_buzzer,
+            bouncetime=200,
+        )
+        return self.button_pin, self.buzzer
+
+    def ring(self):
+        self.is_ringing = True
+        try:
+            while self.is_ringing:
+                self.melody_player(self.buzzer)
+                self.sleeper(1)
+        finally:
+            self.buzzer.ChangeDutyCycle(0)
+        return self.is_ringing
+
+    def stop_buzzer(self, channel=None):
+        self.is_ringing = False
+        if self.buzzer is not None:
+            self.buzzer.ChangeDutyCycle(0)
+        print("Button pressed! Buzzer stopped.")
+
+    def cleanup(self):
+        if self.buzzer is not None:
+            self.buzzer.stop()
+        self.gpio.cleanup([self.button_pin, self.buzzer_pin])
+
+
+alarm_controller = AlarmController()
 
 
 def setup():
-    global buzzer, is_ringing
-    GPIO.setmode(GPIO.BCM)
-    GPIO.setup(BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
-    GPIO.setup(BUZZER_PIN, GPIO.OUT)
-    buzzer = GPIO.PWM(BUZZER_PIN, 440)
-    buzzer.start(0)
-    is_ringing = False
-    GPIO.add_event_detect(
-        BUTTON_PIN,
-        GPIO.FALLING,
-        callback=stop_buzzer,
-        bouncetime=200,
-    )
-    return BUTTON_PIN, buzzer
+    return alarm_controller.setup()
 
 
 def ring():
-    global is_ringing
-    is_ringing = True
-    try:
-        while is_ringing:
-            play_melody(buzzer)
-            sleep(1)
-    finally:
-        buzzer.ChangeDutyCycle(0)
-    return is_ringing
+    return alarm_controller.ring()
 
 
-def stop_buzzer(channel):
-    global is_ringing
-    is_ringing = False
-    buzzer.ChangeDutyCycle(0)
-    print("Button pressed! Buzzer stopped.")
+def stop_buzzer(channel=None):
+    return alarm_controller.stop_buzzer(channel)
 
 
 def cleanup():
-    buzzer.stop()
-    GPIO.cleanup([BUTTON_PIN, BUZZER_PIN])
-
+    return alarm_controller.cleanup()
     

@@ -1,6 +1,4 @@
 import time
-import RPi.GPIO as GPIO
-
 
 NOTES = {
     "A5":880,
