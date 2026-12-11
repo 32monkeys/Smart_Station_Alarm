@@ -1,5 +1,5 @@
 from time import sleep
-from melody import play_melody
+from melody import play_melody, play_error_beep
 
 BUTTON_PIN = 2
 BUZZER_PIN = 17
@@ -7,12 +7,13 @@ BUZZER_PIN = 17
 
 class AlarmController:
     def __init__(self, gpio=None, button_pin=BUTTON_PIN, buzzer_pin=BUZZER_PIN,
-                 melody_player=play_melody, sleeper=sleep):
+                 melody_player=play_melody, sleeper=sleep, error_beep=play_error_beep):
         self.gpio = gpio
         self.button_pin = button_pin
         self.buzzer_pin = buzzer_pin
         self.melody_player = melody_player
         self.sleeper = sleeper
+        self.error_beep = error_beep
         self.buzzer = None
         self.is_ringing = False
 
@@ -47,6 +48,11 @@ class AlarmController:
         finally:
             self.buzzer.ChangeDutyCycle(0)
         return self.is_ringing
+    def errorBeep(self):
+        try:
+            self.error_beep(self.buzzer)
+        finally:
+            self.buzzer.ChangeDutyCycle(0)
 
     def stop_buzzer(self, channel=None):
         self.is_ringing = False
