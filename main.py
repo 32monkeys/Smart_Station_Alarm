@@ -37,6 +37,7 @@ class AlarmApplication:
             config = self.config_provider()
         except Exception as error:
             print("Could not get alarm settings:", error)
+            self.alarm_controller.errorBeep()
             return False
 
         if not config:
