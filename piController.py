@@ -24,6 +24,8 @@ class JourneyApiClient:
         )
         print("API response:", response.text)
         response.raise_for_status()
+        if response.status_code != 200 and response.status_code != 204:
+            raise Exception(f"API request failed with status code {response.status_code}")
         return response.json()
 
 
@@ -68,10 +70,10 @@ def parse_alarm_config(data):
 api_client = JourneyApiClient()
 
 
-def get_all():
-    return api_client.get_all()
-
-
 def get_alarm_config():
-    return parse_alarm_config(api_client.get_all())
+    try:
+        return parse_alarm_config(api_client.get_all())
+    except Exception as e:
+        print("Error fetching alarm config:", e)
+        return None
 
